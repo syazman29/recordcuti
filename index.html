@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekod Cuti Peribadi</title>
+<style>
+    body { 
+        font-family: Arial, sans-serif; 
+        margin: 20px; 
+        background: #000; /* Latar hitam */
+    }
+    h1 { text-align: center; color: #d1d5db; } /* Kelabu cerah */
+    .container { 
+        max-width: 800px; 
+        margin: auto; 
+        background: #333; /* Kotak utama kelabu gelap */
+        padding: 20px; 
+        border-radius: 12px; 
+        box-shadow: 0 0 15px rgba(255,255,255,0.1); 
+        color: #d1d5db; /* Teks kelabu cerah */
+    }
+    input, select, button { 
+        width: 100%; 
+        padding: 10px; 
+        margin: 8px 0; 
+        border-radius: 6px; 
+        border: 1px solid #555; 
+        background: #222; 
+        color: #d1d5db;
+    }
+    button { 
+        background: #4b5563; 
+        color: #f9fafb; 
+        font-weight: bold; 
+        border: none; 
+        cursor: pointer; 
+    }
+    button:hover { background: #374151; }
+    table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin-top: 20px; 
+        background: white; 
+        color: black;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    th { background: #333; color: white; } /* Heading putih berlatar kelabu gelap */
+    th, td { padding: 10px; border: 1px solid #ddd; text-align: center; }
+    .btn-delete { 
+        background: red; 
+        color: white; 
+        border: none; 
+        padding: 5px 10px; 
+        border-radius: 4px; 
+        cursor: pointer; 
+    }
+    .summary { 
+        margin-top: 15px; 
+        font-weight: bold; 
+        color: #d1d5db; 
+    }
+    .summary-box { 
+        display: flex; 
+        justify-content: space-between; 
+        margin-top: 15px; 
+        background: #444; 
+        padding: 10px; 
+        border-radius: 5px; 
+        color: #d1d5db;
+    }
+    .btn-print { 
+        background: #16a34a; 
+        color: white; 
+        margin-top: 10px; 
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Rekod Cuti Peribadi</h1>
+    <form id="leaveForm">
+        <label>Tarikh Mula:</label>
+        <input type="date" id="startDate" required>
+        <label>Tarikh Akhir:</label>
+        <input type="date" id="endDate" required>
+        <label>Jenis Cuti:</label>
+        <select id="leaveType">
+            <option value="Tahunan">Tahunan</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Kecemasan">Kecemasan</option>
+        </select>
+        <label>Sebab:</label>
+        <input type="text" id="reason" placeholder="Contoh: Demam, Balik Kampung">
+        <button type="submit">Simpan Cuti</button>
+    </form>
+
+    <div class="summary">
+        Jumlah Keseluruhan: <span id="totalDays">0</span> hari
+    </div>
+    <div class="summary-box">
+        <span>Tahunan: <span id="annualDays">0</span> hari</span>
+        <span>Sakit: <span id="sickDays">0</span> hari</span>
+        <span>Kecemasan: <span id="emergencyDays">0</span> hari</span>
+    </div>
+
+    <table id="leaveTable">
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Tarikh Mula</th>
+                <th>Tarikh Akhir</th>
+                <th>Jenis</th>
+                <th>Sebab</th>
+                <th>Hari</th>
+                <th>Padam</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <button class="btn-print" onclick="window.print()">Cetak Semua Rekod</button>
+</div>
+
+<script>
+let leaves = JSON.parse(localStorage.getItem('leaves')) || [];
+const form = document.getElementById('leaveForm');
+const tableBody = document.querySelector('#leaveTable tbody');
+const totalDaysEl = document.getElementById('totalDays');
+const annualDaysEl = document.getElementById('annualDays');
+const sickDaysEl = document.getElementById('sickDays');
+const emergencyDaysEl = document.getElementById('emergencyDays');
+
+function renderTable() {
+    tableBody.innerHTML = '';
+    let totalDays = 0, annualDays = 0, sickDays = 0, emergencyDays = 0;
+    leaves.forEach((leave, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${leave.startDate}</td>
+            <td>${leave.endDate}</td>
+            <td>${leave.type}</td>
+            <td>${leave.reason}</td>
+            <td>${leave.days}</td>
+            <td><button class="btn-delete" onclick="deleteLeave(${index})">Padam</button></td>
+        `;
+        tableBody.appendChild(row);
+        totalDays += leave.days;
+        if(leave.type === 'Tahunan') annualDays += leave.days;
+        if(leave.type === 'Sakit') sickDays += leave.days;
+        if(leave.type === 'Kecemasan') emergencyDays += leave.days;
+    });
+    totalDaysEl.textContent = totalDays;
+    annualDaysEl.textContent = annualDays;
+    sickDaysEl.textContent = sickDays;
+    emergencyDaysEl.textContent = emergencyDays;
+}
+
+function deleteLeave(index) {
+    leaves.splice(index, 1);
+    localStorage.setItem('leaves', JSON.stringify(leaves));
+    renderTable();
+}
+
+form.addEventListener('submit', e => {
+    e.preventDefault();
+    const start = document.getElementById('startDate').value;
+    const end = document.getElementById('endDate').value;
+    const type = document.getElementById('leaveType').value;
+    const reason = document.getElementById('reason').value;
+    
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    const diffTime = Math.abs(endDate - startDate);
+    const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+    leaves.push({ startDate: start, endDate: end, type: type, reason: reason, days: days });
+    localStorage.setItem('leaves', JSON.stringify(leaves));
+    form.reset();
+    renderTable();
+});
+renderTable();
+</script>
+</body>
+</html>
